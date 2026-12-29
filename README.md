@@ -28,6 +28,26 @@ Useful endpoints:
 
 The forecast uses average sales by weekday and excludes stockout-affected observations rather than treating censored sales as full demand. It is intentionally a small, explainable baseline, not a claim of production-grade statistical forecasting.
 
+## POS Webhook Integration
+
+POS providers are isolated behind adapters; the shared ingestion service maps external item IDs to RestockIQ SKUs, records idempotent stock movements, and adjusts daily demand using the receipt's UTC date. Unknown items and sales that would create negative stock are acknowledged and quarantined for mapping or stock reconciliation. Refunds and voids add compensating movements and reverse that day's recorded demand without deleting the original sale.
+
+Signatures are checked against the raw request bytes before JSON parsing. Fast acknowledgements prevent POS retry storms, while deterministic provider/event/item idempotency keys make retries safe. Loyverse sends itemized `receipts.update` data signed with HMAC-SHA1; Yoco sends ID-only Standard Webhooks HMAC-SHA256 notifications, so RestockIQ fetches order details through its `OrderFetcher`. Set webhook secrets in `.env`; Yoco additionally needs `YOCO_API_KEY` to fetch order data. Neither key is required by the test suite.
+
+With native PostgreSQL running, install the project, migrate, and start the API as in [Run locally](#run-locally). Add `POS_WEBHOOK_SECRET_LOYVERSE` to `.env` (the simulator's chosen local secret), then run:
+
+```sh
+POS_WEBHOOK_SECRET_LOYVERSE=local-simulator-secret .venv/bin/uvicorn app.main:app --reload
+```
+
+In another terminal, run the simulator with the same secret:
+
+```sh
+POS_WEBHOOK_SECRET_LOYVERSE=local-simulator-secret .venv/bin/python scripts/simulate_pos.py
+```
+
+The simulator creates café items and mappings, sends three weeks of signed receipts, and prints checks for duplicate retries, refunds, unmapped products, rejected signatures, forecasts, and inventory analytics.
+
 ## Backtest and tests
 
 ```sh

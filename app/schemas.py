@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -61,4 +62,44 @@ class ForecastRead(BaseModel):
 
 class AssistantQuery(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+
+class PosMappingCreate(BaseModel):
+    provider: str = Field(min_length=1, max_length=20)
+    external_item_id: str = Field(min_length=1, max_length=50)
+    external_item_name: str | None = Field(default=None, max_length=200)
+    sku: str = Field(min_length=1, max_length=64)
+    unit_multiplier: int = Field(default=1, ge=1)
+    is_active: bool = True
+
+
+class PosMappingRead(PosMappingCreate):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UnmappedPosEventRead(BaseModel):
+    id: int
+    provider: str
+    external_event_id: str
+    external_item_id: str
+    external_item_name: str | None
+    event_type: str
+    quantity: int
+    occurred_at: datetime
+    status: str
+    detail: str | None
+    raw_payload: dict[str, Any]
+    resolved_sku: str | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ResolvePosEvent(BaseModel):
+    sku: str = Field(min_length=1, max_length=64)
+    create_mapping: bool = False
 

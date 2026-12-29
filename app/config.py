@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     aws_endpoint_url_sqs: str | None = None
     forecast_table_name: str = "restockiq-forecasts"
     forecast_queue_url: str | None = None
+    pos_webhook_secret_loyverse: str = ""
+    pos_webhook_secret_yoco: str = ""
+    pos_webhook_timestamp_tolerance_seconds: int = 300
+    yoco_api_key: str = ""
+    yoco_api_base_url: str = "https://api.yocosandbox.com/v1"
 
     model_config = SettingsConfigDict(
         env_file=".env",
